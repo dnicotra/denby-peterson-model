@@ -28,12 +28,20 @@ def draw_imgui(state: AppState) -> None:
     imgui.dock_space(dockspace_id, (0.0, 0.0), imgui.DockNodeFlags_.passthru_central_node)
     imgui.end()
 
-    # Controls window (always visible)
-    imgui.begin("Controls")
-    changed, val = imgui.slider_float("Rotation Speed (rad/s)", state.rotation_speed, 0.0, 5.0)
-    if changed:
-        state.rotation_speed = val
-    imgui.end()
+
+    # Detector UI
+    if state.detector is not None:
+        state.detector.ui()
+    # Grid UI
+    if state.grid is not None:
+        state.grid.ui()
+        
+    if state.axes is not None:
+        state.axes.ui()
+        
+    # Hits UI
+    if state.hits is not None:
+        state.hits.ui()
 
     # Stats window (always visible)
     imgui.begin("Stats", None, imgui.WindowFlags_.no_resize | imgui.WindowFlags_.always_auto_resize)

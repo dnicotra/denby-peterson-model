@@ -5,9 +5,11 @@ from rendercanvas.auto import RenderCanvas
 from rendercanvas.contexts import WgpuContext
 from wgpu.utils.imgui import ImguiRenderer
 from imgui_bundle import imgui
-
+from detector import Detector
+from helpers import GridHelper, AxesHelper
 from state import AppState
 from ui import draw_imgui
+from event.hits import HitsContainer
 
 
 def setup() -> AppState:
@@ -25,22 +27,41 @@ def setup() -> AppState:
 
     scene = gfx.Scene()
 
-    # Cube primitive
-    cube_geom = gfx.box_geometry(1, 1, 1)
-    cube_mat = gfx.MeshPhongMaterial(color=(0.2, 0.4, 0.6, 1.0))
-    cube = gfx.Mesh(cube_geom, cube_mat)
-    scene.add(cube)
+    # Create a grid
+    grid = GridHelper()
+    scene.add(grid)
+    
+    # Make sure that the axes are clearly visible and on top of the grid
+    axes = AxesHelper()
+    scene.add(axes)
+    
+    detector = Detector()
+    scene.add(detector)
 
-    # Add lighting
-    light = gfx.DirectionalLight()
-    light.local.position = (3, 5, 3)
-    scene.add(light)
-    scene.add(gfx.AmbientLight(intensity=0.3))
+    import json
+    import pathlib
+    TMP_PATH_JSON = pathlib.Path("/Users/davidenicotra/Projects/VELOvis/Assets/Resources/SampleEvents/velo_event_1.json")
+    with open(TMP_PATH_JSON, 'r') as f:
+        event_data = json.load(f)
+    
+    x = event_data['x']
+    y = event_data['y']
+    z = event_data['z']
+    positions = list(zip(x, y, z))
+    
+    
+    
+    hits = HitsContainer(
+        positions=positions,
+        #colors=[(1.0, 0.0, 0.0, 1.0), (0.0, 1.0, 0.0, 1.0), (0.0, 0.0, 1.0, 1.0)],
+        #sizes=[0.1, 0.2, 0.3],
+    )
+    scene.add(hits)
 
     camera = gfx.PerspectiveCamera(70)
     camera.local.position = (0, 0, 5)
 
-    gfx.OrbitController(camera, register_events=renderer, target=cube.local.position)
+    gfx.OrbitController(camera, register_events=renderer, target=(0, 0, 0))
 
     # ImGui setup
     state.device = renderer.device
@@ -74,7 +95,10 @@ def setup() -> AppState:
     state.scene = scene
     state.camera = camera
     state.imgui_renderer = imgui_renderer
-    state.cube = cube
+    state.detector = detector
+    state.grid = grid
+    state.axes = axes
+    state.hits = hits
 
     return state
 
@@ -86,11 +110,6 @@ def update(state: AppState, dt: float) -> None:
     assert state.camera is not None
     assert state.imgui_renderer is not None
 
-    # Rotate cube
-    if state.cube is not None:
-        state._angle = (state._angle + state.rotation_speed * dt) % math.tau
-        # Use pylinalg to compute quaternion around Y axis
-        state.cube.local.rotation = la.quat_from_axis_angle((0.0, 1.0, 0.0), state._angle)
 
     state.renderer.render(state.scene, state.camera)
     state.imgui_renderer.render()
