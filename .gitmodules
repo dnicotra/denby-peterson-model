@@ -1,0 +1,3 @@
+[submodule "velopix_tracking"]
+	path = velopix_tracking
+	url = https://github.com/dnicotra/velopix_tracking.git
